@@ -1,0 +1,2867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F0F0F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mi Agenda" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Mi Agenda</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ========== Reset & Base ========== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Geist', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      transition: background 0.2s, color 0.2s;
+      -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+    a { color: inherit; }
+
+    /* ========== Theme Variables ========== */
+    :root {
+      --bg: #FDFBF7;
+      --bg-elevated: #FFFFFF;
+      --bg-hover: #F4F0E8;
+      --text: #1A1A1A;
+      --text-muted: #6B6B6B;
+      --text-faint: #A0A0A0;
+      --border: #E8E4DC;
+      --border-strong: #C9C2B5;
+      --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.04);
+      --shadow-lg: 0 4px 16px rgba(0,0,0,0.08), 0 16px 48px rgba(0,0,0,0.08);
+      --ink: #1A1A1A;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #0E0E0E;
+      --bg-elevated: #1A1A1A;
+      --bg-hover: #232323;
+      --text: #F0EBE3;
+      --text-muted: #999999;
+      --text-faint: #5A5A5A;
+      --border: #2A2A2A;
+      --border-strong: #3A3A3A;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 12px rgba(0,0,0,0.2);
+      --shadow-lg: 0 4px 16px rgba(0,0,0,0.4), 0 16px 48px rgba(0,0,0,0.3);
+      --ink: #F0EBE3;
+    }
+
+    /* ========== Layout ========== */
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    header.top {
+      padding: 24px 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      font-family: var(--serif);
+      font-size: 32px;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      font-style: italic;
+    }
+    .brand-date {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .header-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: var(--bg-hover); }
+    .icon-btn svg { width: 18px; height: 18px; stroke: currentColor; }
+
+    /* ========== Tabs ========== */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+    .tab.active {
+      color: var(--bg);
+      background: var(--ink);
+    }
+    .tab:not(.active):hover { background: var(--bg-hover); color: var(--text); }
+
+    /* ========== Main Content ========== */
+    main {
+      flex: 1;
+      padding: 16px 20px 100px;
+    }
+
+    /* ========== Calendar View ========== */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0 20px;
+    }
+    .cal-month {
+      font-family: var(--serif);
+      font-size: 24px;
+      font-style: italic;
+      text-transform: capitalize;
+    }
+    .cal-nav { display: flex; gap: 4px; align-items: center; }
+    .cal-nav button {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+      color: var(--text-muted);
+    }
+    .cal-nav button:hover { background: var(--bg-hover); color: var(--text); }
+    .cal-nav .today-btn {
+      width: auto; padding: 0 12px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+    .cal-weekday {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      text-align: center;
+      padding: 8px 0;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.15s;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+    .cal-day:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+    .cal-day.other-month { opacity: 0.35; background: transparent; }
+    .cal-day.today {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+    .cal-day.selected {
+      box-shadow: 0 0 0 2px var(--ink);
+    }
+    .cal-day-num {
+      font-family: var(--serif);
+      font-size: 16px;
+      line-height: 1;
+    }
+    .cal-day.today .cal-day-num { font-weight: 600; }
+    .cal-day-dots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      max-height: 14px;
+      overflow: hidden;
+    }
+    .cal-day-dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ========== Day detail ========== */
+    .day-detail {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px dashed var(--border);
+    }
+    .day-detail-title {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-style: italic;
+      margin-bottom: 12px;
+      text-transform: capitalize;
+    }
+
+    /* ========== Task Cards ========== */
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .task-group-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      padding: 16px 4px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .task-group-label:first-child { padding-top: 0; }
+    .task-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      position: relative;
+      overflow: hidden;
+    }
+    .task-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: var(--task-color, var(--ink));
+    }
+    .task-card:hover { border-color: var(--border-strong); transform: translateX(2px); }
+    .task-card.done { opacity: 0.5; }
+    .task-card.done .task-title { text-decoration: line-through; }
+
+    .task-check {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      flex-shrink: 0;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .task-check:hover { border-color: var(--ink); }
+    .task-card.done .task-check {
+      background: var(--task-color, var(--ink));
+      border-color: var(--task-color, var(--ink));
+    }
+    .task-check svg { width: 12px; height: 12px; opacity: 0; stroke: white; }
+    .task-card.done .task-check svg { opacity: 1; }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-title {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.35;
+      word-wrap: break-word;
+    }
+    .task-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .task-time {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+    .task-cat {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--task-color, var(--ink));
+      color: white;
+    }
+    .task-recur {
+      display: inline-block;
+      color: var(--task-color, var(--text-muted));
+      font-size: 14px;
+      margin-right: 5px;
+      vertical-align: -1px;
+      opacity: 0.7;
+    }
+    .task-notes-preview {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .task-attach-icons {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+      color: var(--text-muted);
+    }
+    .task-attach-icons svg { width: 12px; height: 12px; stroke: currentColor; }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+    .empty-state-title {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 22px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .empty-state-msg { font-size: 14px; }
+
+    /* ========== Floating Add Button ========== */
+    .fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-lg);
+      z-index: 50;
+      transition: transform 0.15s;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+    .fab:hover { transform: scale(1.05); }
+    .fab:active { transform: scale(0.95); }
+    .fab svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; }
+
+    /* ========== Modal ========== */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translate(-50%, 100%);
+      width: 100%;
+      max-width: 600px;
+      max-height: 92dvh;
+      background: var(--bg-elevated);
+      border-radius: 20px 20px 0 0;
+      box-shadow: var(--shadow-lg);
+      z-index: 110;
+      overflow-y: auto;
+      transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    @media (min-width: 600px) {
+      .modal {
+        bottom: 50%;
+        transform: translate(-50%, calc(50% + 40px));
+        border-radius: 20px;
+        max-height: 80vh;
+      }
+      .modal.open { transform: translate(-50%, 50%); }
+    }
+    .modal.open { transform: translate(-50%, 0); }
+    @media (min-width: 600px) {
+      .modal.open { transform: translate(-50%, 50%); }
+    }
+    .modal-handle {
+      width: 36px; height: 4px;
+      background: var(--border-strong);
+      border-radius: 2px;
+      margin: 8px auto 0;
+    }
+    .modal-header {
+      padding: 16px 20px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title {
+      font-family: var(--serif);
+      font-size: 24px;
+      font-style: italic;
+    }
+    .modal-content { padding: 8px 20px 24px; }
+
+    /* ========== Form ========== */
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: border 0.15s;
+      font-size: 15px;
+    }
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--text);
+    }
+    .form-textarea { resize: vertical; min-height: 70px; font-family: inherit; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    @media (max-width: 480px) {
+      .form-row-3 { grid-template-columns: 1fr 1fr; }
+      .form-row-3 > *:first-child { grid-column: 1 / -1; }
+    }
+
+    .cat-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .cat-option {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .cat-option:hover { border-color: var(--border-strong); }
+    .cat-option.selected {
+      border-color: var(--cat-color);
+      background: var(--cat-color);
+      color: white;
+    }
+    .cat-swatch {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--cat-color);
+      flex-shrink: 0;
+    }
+    .cat-option.selected .cat-swatch { background: white; }
+
+    .attachments-area { display: flex; flex-direction: column; gap: 8px; }
+    .attachment-item {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .attachment-item img {
+      width: 32px; height: 32px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+    .attachment-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .attachment-item .remove {
+      width: 24px; height: 24px;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      color: var(--text-muted);
+      transition: background 0.15s;
+    }
+    .attachment-item .remove:hover { background: var(--bg-hover); color: var(--text); }
+    .attach-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+    .attach-btn {
+      padding: 8px 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .attach-btn:hover { border-color: var(--text); color: var(--text); border-style: solid; }
+    .attach-btn svg { width: 14px; height: 14px; stroke: currentColor; }
+
+    /* ========== Buttons ========== */
+    .btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--ink); color: var(--bg); }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary { background: var(--bg); border: 1px solid var(--border); color: var(--text); }
+    .btn-secondary:hover { background: var(--bg-hover); }
+    .btn-danger { background: transparent; color: #C84B31; border: 1px solid var(--border); }
+    .btn-danger:hover { background: #C84B31; color: white; border-color: #C84B31; }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .modal-actions .btn-primary { flex: 1; }
+
+    /* ========== Settings Sections ========== */
+    .settings-section {
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-section:last-child { border-bottom: none; padding-bottom: 0; }
+    .settings-section h3 {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-style: italic;
+      margin-bottom: 12px;
+    }
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+    }
+    .setting-row .label { font-size: 14px; }
+    .setting-row .desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .theme-option {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .theme-option:hover { border-color: var(--border-strong); }
+    .theme-option.active { border-color: var(--ink); background: var(--bg-hover); }
+
+    /* ========== Toast ========== */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transition: all 0.25s;
+      z-index: 200;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ========== Filter Row ========== */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      padding: 0 0 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      padding: 5px 11px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .filter-chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .filter-chip.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    /* ========== Repeat Days (form) ========== */
+    .repeat-days {
+      display: flex;
+      gap: 6px;
+    }
+    .repeat-day {
+      flex: 1;
+      padding: 8px 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      transition: all 0.15s;
+      background: var(--bg-elevated);
+    }
+    .repeat-day:hover { border-color: var(--border-strong); }
+    .repeat-day.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    /* ========== Week View ========== */
+    .week-range {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 0 14px;
+    }
+    .week-days {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .week-day {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .week-day:hover { border-color: var(--border-strong); }
+    .week-day.today { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    .week-day-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 10px 14px 6px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .week-day-header:hover { background: var(--bg-hover); }
+    .week-day-name {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .week-day.today .week-day-name { color: var(--text); font-weight: 600; }
+    .week-day-num {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 22px;
+      line-height: 1;
+    }
+    .week-day-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-height: 40px;
+    }
+    .week-day-empty {
+      color: var(--text-faint);
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+    .week-task {
+      border-left: 3px solid var(--task-color);
+      border-radius: 4px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .week-task:hover { transform: translateX(2px); }
+    .week-task.done { opacity: 0.45; }
+    .week-task.done .week-task-title { text-decoration: line-through; }
+    .week-task-time {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+    .week-task-title {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      word-wrap: break-word;
+    }
+    .week-task-corner {
+      font-weight: bold;
+      margin-right: 4px;
+    }
+
+    /* ========== Install Prompt ========== */
+    .install-banner {
+      position: fixed;
+      left: 16px; right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      background: var(--ink);
+      color: var(--bg);
+      padding: 14px 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--shadow-lg);
+      z-index: 60;
+      transform: translateY(150%);
+      transition: transform 0.3s;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .install-banner.show { transform: translateY(0); }
+    .install-banner .text { flex: 1; font-size: 13px; line-height: 1.4; }
+    .install-banner .text strong { font-weight: 600; }
+    .install-banner button {
+      padding: 6px 12px;
+      background: var(--bg);
+      color: var(--ink);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .install-banner .dismiss { background: transparent; color: var(--bg); opacity: 0.6; padding: 6px; }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Header -->
+    <header class="top">
+      <div>
+        <div class="brand" id="brandName">Mi Agenda</div>
+        <div class="brand-date" id="brandDate"></div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="exportPdfBtn" aria-label="Exportar PDF" title="Exportar PDF">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" aria-label="Ajustes" title="Ajustes">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-view="month">Mes</button>
+      <button class="tab" data-view="week">Semana</button>
+      <button class="tab" data-view="list">Lista</button>
+      <button class="tab" data-view="upcoming">Próximas</button>
+    </nav>
+
+    <!-- Filter Row -->
+    <div class="filter-row" id="filterRow"></div>
+
+    <!-- Main -->
+    <main id="mainView"></main>
+
+    <!-- FAB -->
+    <button class="fab" id="addTaskBtn" aria-label="Agregar tarea">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+      <div class="text"><strong>Instalar app</strong><br/>Agrégala a tu pantalla de inicio</div>
+      <button id="installAcceptBtn">Instalar</button>
+      <button class="dismiss" id="installDismissBtn" aria-label="Cerrar">×</button>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div class="modal-backdrop" id="backdrop"></div>
+
+  <!-- Task Modal -->
+  <div class="modal" id="taskModal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="taskModalTitle">Nueva tarea</div>
+      <button class="icon-btn" id="closeTaskModal" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-content">
+      <div class="form-group">
+        <label class="form-label" for="taskTitle">Título</label>
+        <input type="text" id="taskTitle" class="form-input" placeholder="¿Qué tienes que hacer?" autocomplete="off" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Fecha</label>
+        <div class="form-row">
+          <input type="date" id="taskDate" class="form-input" title="Fecha de inicio" />
+          <input type="date" id="taskEndDate" class="form-input" title="Fecha de fin (para eventos de varios días)" />
+        </div>
+        <div style="font-size:11px; color:var(--text-faint); margin-top:4px;">2º campo: solo para eventos de varios días (opcional)</div>
+      </div>
+
+      <div class="form-group" id="taskTimesGroup">
+        <label class="form-label">Hora</label>
+        <div class="form-row">
+          <input type="time" id="taskStartTime" class="form-input" placeholder="Inicio" />
+          <input type="time" id="taskEndTime" class="form-input" placeholder="Fin" />
+        </div>
+      </div>
+
+      <div class="form-group" id="taskRepeatGroup">
+        <label class="form-label">Repetir <span style="color:var(--text-faint); font-weight:400; text-transform:none; letter-spacing:0;">(opcional)</span></label>
+        <div class="repeat-days" id="repeatDays">
+          <button type="button" class="repeat-day" data-day="0">L</button>
+          <button type="button" class="repeat-day" data-day="1">M</button>
+          <button type="button" class="repeat-day" data-day="2">M</button>
+          <button type="button" class="repeat-day" data-day="3">J</button>
+          <button type="button" class="repeat-day" data-day="4">V</button>
+          <button type="button" class="repeat-day" data-day="5">S</button>
+          <button type="button" class="repeat-day" data-day="6">D</button>
+        </div>
+        <div class="form-row" style="margin-top:8px;">
+          <input type="date" id="taskRecurUntil" class="form-input" title="Repetir hasta..." />
+        </div>
+        <div style="font-size:11px; color:var(--text-faint); margin-top:4px;">Toca los días que se repite. Opcional: fecha límite ("hasta") — déjalo vacío para repetir siempre.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Categoría</label>
+        <div class="cat-picker" id="catPicker"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="taskNotes">Notas</label>
+        <textarea id="taskNotes" class="form-textarea" placeholder="Detalles, contexto, links..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Adjuntos</label>
+        <div class="attachments-area">
+          <div id="attachmentsList"></div>
+          <div class="attach-buttons">
+            <button class="attach-btn" id="attachImageBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              Foto
+            </button>
+            <button class="attach-btn" id="attachLinkBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              Link
+            </button>
+            <input type="file" id="imageInput" accept="image/*" style="display:none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="deleteTaskBtn" style="display:none">Eliminar</button>
+        <button class="btn btn-primary" id="saveTaskBtn">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Ajustes</div>
+      <button class="icon-btn" id="closeSettingsModal" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-content">
+      <div class="settings-section">
+        <h3>Apariencia</h3>
+        <div class="form-group">
+          <label class="form-label">Tema</label>
+          <div class="theme-options" id="themeOptions">
+            <button class="theme-option" data-theme="light">Claro</button>
+            <button class="theme-option" data-theme="dark">Oscuro</button>
+            <button class="theme-option" data-theme="auto">Auto</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="appNameInput">Nombre de la app</label>
+          <input type="text" id="appNameInput" class="form-input" placeholder="Mi Agenda" />
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Notificaciones</h3>
+        <div class="setting-row">
+          <div>
+            <div class="label">Recordatorios 40 min antes</div>
+            <div class="desc" id="notifyDesc">Te aviso 40 min antes de cada actividad con hora.</div>
+          </div>
+          <button class="btn btn-secondary" id="notifyToggleBtn">Activar</button>
+        </div>
+        <div id="notifyHint" style="font-size:11px; color:var(--text-faint); margin-top:6px; line-height:1.5;"></div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Categorías</h3>
+        <div id="categoriesEditor"></div>
+        <button class="btn btn-secondary" id="addCategoryBtn" style="margin-top:8px; width:100%">+ Agregar categoría</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>Datos</h3>
+        <div class="setting-row">
+          <div>
+            <div class="label">Respaldar todo</div>
+            <div class="desc">Descarga tus tareas en un archivo JSON</div>
+          </div>
+          <button class="btn btn-secondary" id="exportJsonBtn">Exportar</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="label">Restaurar respaldo</div>
+            <div class="desc">Importa un archivo JSON previo</div>
+          </div>
+          <button class="btn btn-secondary" id="importJsonBtn">Importar</button>
+          <input type="file" id="importJsonInput" accept=".json" style="display:none" />
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="label" style="color:#C84B31">Borrar todo</div>
+            <div class="desc">Elimina todas las tareas (no se puede deshacer)</div>
+          </div>
+          <button class="btn btn-danger" id="clearAllBtn">Borrar</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Acerca de</h3>
+        <p style="font-size:13px; color: var(--text-muted); line-height:1.6;">
+          App de tareas y calendario personal. Funciona offline. Los datos se guardan en tu dispositivo. Para respaldar entre dispositivos, exporta el JSON regularmente.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Export Modal -->
+  <div class="modal" id="pdfModal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">Exportar PDF</div>
+      <button class="icon-btn" id="closePdfModal" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-content">
+      <div class="form-group">
+        <label class="form-label">Formato</label>
+        <div class="theme-options" id="pdfFormatOptions">
+          <button class="theme-option active" data-format="grid">Cuadrícula semanal</button>
+          <button class="theme-option" data-format="list">Lista por días</button>
+        </div>
+        <div style="font-size:11px; color:var(--text-faint); margin-top:4px;">Cuadrícula: 7 columnas tipo planificador. Lista: tareas agrupadas por día.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rango</label>
+        <div class="theme-options" id="pdfRangeOptions">
+          <button class="theme-option active" data-range="week">Esta semana</button>
+          <button class="theme-option" data-range="next7">Próximos 7 días</button>
+          <button class="theme-option" data-range="month">Este mes</button>
+        </div>
+        <div style="font-size:11px; color:var(--text-faint); margin-top:4px;">Basado en la fecha seleccionada en el calendario. Toca un día antes de exportar para cambiar.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Filtrar categorías</label>
+        <div id="pdfCatFilter" class="cat-picker"></div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:6px;">Deja vacío para incluir todas</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="generatePdfBtn">Generar PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    /* ============================================================
+     * MI AGENDA - PWA
+     * Personalizable: cambia el nombre de la app y los colores en Ajustes
+     * Datos guardados en localStorage del navegador (offline-first)
+     * ============================================================ */
+
+    const STORAGE_KEY = 'miAgenda.v1';
+
+    const DEFAULT_BUNDLE = {"version":1,"exportedAt":"2026-05-20T20:04:37.487157Z","source":"Calendario Licenciatura Anáhuac México Jul 2026 – Jul 2027","tasks":[{"id":"t_anahuac_000","title":"Límite de reinscripción","date":"2026-07-20","endDate":"","startTime":"","endTime":"","category":"estudio","notes":"Fecha límite para reinscribirse al semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477487},{"id":"t_anahuac_001","title":"Selección anticipada de cursos","date":"2026-07-30","endDate":"2026-08-07","startTime":"","endTime":"","category":"estudio","notes":"Periodo para seleccionar tus cursos del semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477488},{"id":"t_anahuac_002","title":"BIU — Bienvenida Integral Universitaria","date":"2026-08-05","endDate":"","startTime":"","endTime":"","category":"clases","notes":"Para alumnos de nuevo ingreso. Verifica horario en tu programa.","attachments":[],"done":false,"createdAt":1779307477489},{"id":"t_anahuac_003","title":"Fin: ajustes de inscripción","date":"2026-08-07","endDate":"","startTime":"","endTime":"","category":"estudio","notes":"Último día para hacer ajustes a tu carga académica.","attachments":[],"done":false,"createdAt":1779307477490},{"id":"t_anahuac_004","title":"🎓 INICIO DE CLASES — Semestre Otoño 2026","date":"2026-08-10","endDate":"","startTime":"","endTime":"","category":"clases","notes":"Primer día de clases del semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477491},{"id":"t_anahuac_005","title":"💸 Pago de colegiatura (1/4)","date":"2026-08-24","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Primer pago de los 4 del semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477492},{"id":"t_anahuac_006","title":"🇲🇽 Día de la Independencia","date":"2026-09-16","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil — Asueto nacional.","attachments":[],"done":false,"createdAt":1779307477493},{"id":"t_anahuac_007","title":"💸 Pago de colegiatura (2/4)","date":"2026-09-21","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Segundo pago del semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477494},{"id":"t_anahuac_008","title":"📝 Evaluaciones de medio término","date":"2026-09-28","endDate":"2026-10-03","startTime":"","endTime":"","category":"evaluaciones","notes":"Semana de evaluaciones de medio término. Fechas aproximadas, verifica con cada materia.","attachments":[],"done":false,"createdAt":1779307477495},{"id":"t_anahuac_009","title":"💸 Pago de colegiatura (3/4)","date":"2026-10-19","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Tercer pago del semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477496},{"id":"t_anahuac_010","title":"💀 Día de Muertos","date":"2026-11-02","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil — Asueto nacional.","attachments":[],"done":false,"createdAt":1779307477497},{"id":"t_anahuac_011","title":"🇲🇽 Conmemoración Revolución Mexicana","date":"2026-11-16","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil — Asueto nacional (se recorre al lunes).","attachments":[],"done":false,"createdAt":1779307477498},{"id":"t_anahuac_012","title":"💸 Pago de colegiatura (4/4)","date":"2026-11-16","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Cuarto y último pago del semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477499},{"id":"t_anahuac_013","title":"Fin de clases — Semestre Otoño","date":"2026-11-27","endDate":"","startTime":"","endTime":"","category":"clases","notes":"Último día de clases del semestre Otoño 2026.","attachments":[],"done":false,"createdAt":1779307477500},{"id":"t_anahuac_014","title":"📝 Evaluaciones finales","date":"2026-11-30","endDate":"2026-12-05","startTime":"","endTime":"","category":"evaluaciones","notes":"Semana de evaluaciones finales. Confirma horarios con tus profesores.","attachments":[],"done":false,"createdAt":1779307477501},{"id":"t_anahuac_015","title":"Límite publicación de calificaciones","date":"2026-12-11","endDate":"","startTime":"","endTime":"","category":"evaluaciones","notes":"Fecha límite para que tus profesores publiquen calificaciones finales.","attachments":[],"done":false,"createdAt":1779307477502},{"id":"t_anahuac_016","title":"📝 Exámenes extraordinarios","date":"2026-12-14","endDate":"2026-12-18","startTime":"","endTime":"","category":"evaluaciones","notes":"Periodo de exámenes extraordinarios.","attachments":[],"done":false,"createdAt":1779307477503},{"id":"t_anahuac_017","title":"🎄 Vacaciones de invierno","date":"2026-12-21","endDate":"2027-01-08","startTime":"","endTime":"","category":"asuetos","notes":"Vacaciones del semestre Otoño. Regreso a clases el 11 de enero.","attachments":[],"done":false,"createdAt":1779307477504},{"id":"t_anahuac_018","title":"🎄 Navidad","date":"2026-12-25","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil.","attachments":[],"done":false,"createdAt":1779307477505},{"id":"t_anahuac_019","title":"🎉 Año Nuevo","date":"2027-01-01","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil — Asueto nacional.","attachments":[],"done":false,"createdAt":1779307477506},{"id":"t_anahuac_020","title":"Selección de cursos — Primavera 2027","date":"2027-01-04","endDate":"2027-01-09","startTime":"","endTime":"","category":"estudio","notes":"Periodo de selección de cursos.","attachments":[],"done":false,"createdAt":1779307477507},{"id":"t_anahuac_021","title":"BIU — Bienvenida nuevo ingreso primavera","date":"2027-01-07","endDate":"","startTime":"","endTime":"","category":"clases","notes":"Para alumnos de nuevo ingreso del semestre Primavera.","attachments":[],"done":false,"createdAt":1779307477508},{"id":"t_anahuac_022","title":"🎓 INICIO DE CLASES — Semestre Primavera 2027","date":"2027-01-11","endDate":"","startTime":"","endTime":"","category":"clases","notes":"Primer día de clases del semestre Primavera 2027.","attachments":[],"done":false,"createdAt":1779307477509},{"id":"t_anahuac_023","title":"💸 Pago de colegiatura (1/4)","date":"2027-01-25","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Primer pago del semestre Primavera 2027.","attachments":[],"done":false,"createdAt":1779307477510},{"id":"t_anahuac_024","title":"🇲🇽 Conmemoración Día de la Constitución","date":"2027-02-01","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil — Asueto nacional.","attachments":[],"done":false,"createdAt":1779307477511},{"id":"t_anahuac_025","title":"💸 Pago de colegiatura (2/4)","date":"2027-02-22","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Segundo pago del semestre Primavera 2027.","attachments":[],"done":false,"createdAt":1779307477512},{"id":"t_anahuac_026","title":"📝 Evaluaciones de medio término","date":"2027-03-01","endDate":"2027-03-06","startTime":"","endTime":"","category":"evaluaciones","notes":"Semana de evaluaciones medio término.","attachments":[],"done":false,"createdAt":1779307477513},{"id":"t_anahuac_027","title":"🇲🇽 Conmemoración Benito Juárez","date":"2027-03-15","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil — Asueto nacional (3er lunes de marzo).","attachments":[],"done":false,"createdAt":1779307477514},{"id":"t_anahuac_028","title":"💸 Pago de colegiatura (3/4)","date":"2027-03-22","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Tercer pago del semestre Primavera 2027.","attachments":[],"done":false,"createdAt":1779307477515},{"id":"t_anahuac_029","title":"🌴 Vacaciones de Semana Santa","date":"2027-03-22","endDate":"2027-03-28","startTime":"","endTime":"","category":"asuetos","notes":"Vacaciones de Semana Santa. Confirma con tu calendario oficial.","attachments":[],"done":false,"createdAt":1779307477516},{"id":"t_anahuac_030","title":"💸 Pago de colegiatura (4/4)","date":"2027-04-19","endDate":"","startTime":"","endTime":"","category":"pagos","notes":"Cuarto y último pago del semestre Primavera 2027.","attachments":[],"done":false,"createdAt":1779307477517},{"id":"t_anahuac_031","title":"🛠️ Día del Trabajo","date":"2027-05-01","endDate":"","startTime":"","endTime":"","category":"asuetos","notes":"Día inhábil — Asueto nacional.","attachments":[],"done":false,"createdAt":1779307477518},{"id":"t_anahuac_032","title":"Fin de clases — Semestre Primavera","date":"2027-05-07","endDate":"","startTime":"","endTime":"","category":"clases","notes":"Último día de clases del semestre Primavera 2027.","attachments":[],"done":false,"createdAt":1779307477519},{"id":"t_anahuac_033","title":"📝 Evaluaciones finales","date":"2027-05-10","endDate":"2027-05-15","startTime":"","endTime":"","category":"evaluaciones","notes":"Semana de evaluaciones finales.","attachments":[],"done":false,"createdAt":1779307477520},{"id":"t_anahuac_034","title":"Límite publicación de calificaciones","date":"2027-05-21","endDate":"","startTime":"","endTime":"","category":"evaluaciones","notes":"Fecha límite para publicación de calificaciones finales primavera.","attachments":[],"done":false,"createdAt":1779307477521},{"id":"t_anahuac_035","title":"📝 Exámenes extraordinarios","date":"2027-05-24","endDate":"2027-05-26","startTime":"","endTime":"","category":"evaluaciones","notes":"Periodo de exámenes extraordinarios primavera.","attachments":[],"done":false,"createdAt":1779307477522},{"id":"t_anahuac_036","title":"☀️ Curso de Verano 2027","date":"2027-06-07","endDate":"2027-07-16","startTime":"","endTime":"","category":"clases","notes":"Curso de verano: 7 junio – 16 julio.","attachments":[],"done":false,"createdAt":1779307477523},{"id":"t_anahuac_037","title":"Límite calificaciones — Verano","date":"2027-07-19","endDate":"","startTime":"","endTime":"","category":"evaluaciones","notes":"Fecha límite para publicación de calificaciones del curso de verano.","attachments":[],"done":false,"createdAt":1779307477524}],"categories":[{"id":"trabajo","name":"Trabajo","color":"#0D5C5C"},{"id":"personal","name":"Personal","color":"#C84B31"},{"id":"proyecto","name":"Proyecto","color":"#5C4B8C"},{"id":"urgente","name":"Urgente","color":"#D62B36"},{"id":"salud","name":"Salud","color":"#2D5A3F"},{"id":"estudio","name":"Estudio","color":"#B8862E"},{"id":"clases","name":"Clases","color":"#D9650E"},{"id":"evaluaciones","name":"Evaluaciones","color":"#7A4FAF"},{"id":"pagos","name":"Pagos","color":"#971515"},{"id":"asuetos","name":"Asuetos","color":"#5A8455"}],"appName":"Mi Agenda Anáhuac"};
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'trabajo',  name: 'Trabajo',   color: '#0D5C5C' },
+      { id: 'personal', name: 'Personal',  color: '#C84B31' },
+      { id: 'proyecto', name: 'Proyecto',  color: '#5C4B8C' },
+      { id: 'urgente',  name: 'Urgente',   color: '#D62B36' },
+      { id: 'salud',    name: 'Salud',     color: '#2D5A3F' },
+      { id: 'estudio',  name: 'Estudio',   color: '#B8862E' },
+    ];
+
+    let state = {
+      tasks: [],
+      categories: DEFAULT_CATEGORIES.slice(),
+      view: 'month',
+      currentMonth: new Date().getMonth(),
+      currentYear: new Date().getFullYear(),
+      selectedDate: todayISO(),
+      activeFilter: null,
+      theme: 'auto',
+      appName: 'Mi Agenda',
+      editingTaskId: null,
+      editingRecurDays: [],
+      pendingAttachments: [],
+      pdfRange: 'week',
+      pdfFormat: 'grid',
+      pdfCatFilter: [],
+      notificationsEnabled: false,
+    };
+
+    let deferredInstallPrompt = null;
+
+    /* ========== Utilities ========== */
+    function uid() {
+      return 't_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    }
+    function todayISO() {
+      const d = new Date();
+      return ymd(d);
+    }
+    function ymd(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function parseISODate(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function formatHumanDate(iso) {
+      const d = parseISODate(iso);
+      const today = new Date(); today.setHours(0,0,0,0);
+      const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
+      const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+      if (ymd(d) === ymd(today)) return 'Hoy';
+      if (ymd(d) === ymd(tomorrow)) return 'Mañana';
+      if (ymd(d) === ymd(yesterday)) return 'Ayer';
+      return d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+    function monthName(month, year) {
+      const d = new Date(year, month, 1);
+      return d.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+    }
+    function getCategoryById(id) {
+      return state.categories.find(c => c.id === id) || state.categories[0];
+    }
+    function calcDuration(start, end) {
+      if (!start || !end) return null;
+      const [sh, sm] = start.split(':').map(Number);
+      const [eh, em] = end.split(':').map(Number);
+      const mins = (eh * 60 + em) - (sh * 60 + sm);
+      if (mins <= 0) return null;
+      const h = Math.floor(mins / 60); const m = mins % 60;
+      if (h && m) return `${h}h ${m}m`;
+      if (h) return `${h}h`;
+      return `${m}m`;
+    }
+
+    /* ========== Storage ========== */
+    function saveState() {
+      const persist = {
+        tasks: state.tasks,
+        categories: state.categories,
+        theme: state.theme,
+        appName: state.appName,
+        notificationsEnabled: state.notificationsEnabled,
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(persist));
+      } catch (e) {
+        toast('Error al guardar. Memoria llena.');
+      }
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          // First launch: pre-load Anáhuac calendar
+          loadBundle(DEFAULT_BUNDLE);
+          state._isFirstLoad = true;
+          return;
+        }
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.tasks)) state.tasks = data.tasks;
+        if (Array.isArray(data.categories) && data.categories.length) state.categories = data.categories;
+        if (data.theme) state.theme = data.theme;
+        if (data.appName) state.appName = data.appName;
+        if (typeof data.notificationsEnabled === 'boolean') state.notificationsEnabled = data.notificationsEnabled;
+      } catch (e) {
+        console.warn('Storage corrupted, starting fresh');
+      }
+    }
+
+    function loadBundle(bundle) {
+      if (Array.isArray(bundle.tasks)) state.tasks = JSON.parse(JSON.stringify(bundle.tasks));
+      if (Array.isArray(bundle.categories) && bundle.categories.length) state.categories = JSON.parse(JSON.stringify(bundle.categories));
+      if (bundle.appName) state.appName = bundle.appName;
+    }
+
+    /* ========== Toast ========== */
+    let toastTimer;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    /* ========== Theme ========== */
+    function applyTheme() {
+      const t = state.theme === 'auto'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : state.theme;
+      document.documentElement.setAttribute('data-theme', t);
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', t === 'dark' ? '#0E0E0E' : '#FDFBF7');
+    }
+
+    /* ========== Renderers ========== */
+    function renderBrand() {
+      document.getElementById('brandName').textContent = state.appName;
+      document.title = state.appName;
+      const today = new Date();
+      const dateStr = today.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+      document.getElementById('brandDate').textContent = dateStr;
+    }
+
+    function renderFilters() {
+      const row = document.getElementById('filterRow');
+      const chips = ['<button class="filter-chip ' + (!state.activeFilter ? 'active' : '') + '" data-filter="all">Todas</button>'];
+      state.categories.forEach(c => {
+        chips.push(`<button class="filter-chip ${state.activeFilter === c.id ? 'active' : ''}" data-filter="${c.id}"><span class="dot" style="background:${c.color}"></span>${c.name}</button>`);
+      });
+      row.innerHTML = chips.join('');
+      row.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const f = chip.dataset.filter;
+          state.activeFilter = (f === 'all') ? null : f;
+          renderFilters();
+          renderMain();
+        });
+      });
+    }
+
+    function getFilteredTasks() {
+      let list = state.tasks.slice();
+      if (state.activeFilter) list = list.filter(t => t.category === state.activeFilter);
+      return list;
+    }
+
+    // Returns all ISO dates that a task spans (1 day for single-day, multiple for multi-day)
+    function taskDateRange(t) {
+      const start = t.date;
+      const end = (t.endDate && t.endDate > t.date) ? t.endDate : t.date;
+      const dates = [];
+      let current = parseISODate(start);
+      const endDate = parseISODate(end);
+      while (current <= endDate) {
+        dates.push(ymd(current));
+        current.setDate(current.getDate() + 1);
+      }
+      return dates;
+    }
+    function isMultiDay(t) {
+      return !!(t.endDate && t.endDate > t.date);
+    }
+    function isRecurring(t) {
+      return !!(t.recurrence && t.recurrence.daysOfWeek && t.recurrence.daysOfWeek.length);
+    }
+    // Returns true if this specific occurrence (on date) is marked done.
+    // For non-recurring tasks: uses t.done. For recurring: checks doneOccurrences list.
+    function isOccurrenceDone(t, contextDate) {
+      if (isRecurring(t)) {
+        return !!(t.doneOccurrences && t.doneOccurrences.includes(contextDate));
+      }
+      return !!t.done;
+    }
+    // Toggle done state of a specific occurrence (recurring) or whole task (single).
+    function toggleOccurrenceDone(t, contextDate) {
+      if (isRecurring(t)) {
+        if (!Array.isArray(t.doneOccurrences)) t.doneOccurrences = [];
+        const i = t.doneOccurrences.indexOf(contextDate);
+        if (i >= 0) t.doneOccurrences.splice(i, 1);
+        else t.doneOccurrences.push(contextDate);
+      } else {
+        t.done = !t.done;
+      }
+    }
+    function formatShortDate(iso) {
+      const d = parseISODate(iso);
+      return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+    }
+    // Get all occurrences of a recurring task within [fromISO, toISO]
+    function expandRecurringOccurrences(t, fromISO, toISO) {
+      if (!isRecurring(t)) return [];
+      const days = t.recurrence.daysOfWeek;
+      const baseStart = parseISODate(t.date);
+      const until = t.recurrence.until ? parseISODate(t.recurrence.until) : null;
+      const from = parseISODate(fromISO);
+      const to = parseISODate(toISO);
+      // Effective range: max(t.date, fromISO) → min(until, toISO)
+      let cursor = new Date(Math.max(baseStart.getTime(), from.getTime()));
+      cursor.setHours(0,0,0,0);
+      let limit = new Date(to);
+      if (until) limit = new Date(Math.min(until.getTime(), to.getTime()));
+      limit.setHours(0,0,0,0);
+      const result = [];
+      while (cursor <= limit) {
+        const dow = (cursor.getDay() + 6) % 7; // 0=Lunes
+        if (days.includes(dow)) result.push(ymd(cursor));
+        cursor.setDate(cursor.getDate() + 1);
+      }
+      return result;
+    }
+    // Group tasks by each day they overlap. Multi-day tasks appear on every day; recurring tasks expand to all occurrences.
+    function tasksByDayExpanded(tasks, fromISO = null, toISO = null) {
+      // Default to wide range covering current year ± 2 years (for academic calendar use)
+      if (!fromISO || !toISO) {
+        const ny = new Date().getFullYear();
+        fromISO = fromISO || `${ny - 1}-01-01`;
+        toISO = toISO || `${ny + 2}-12-31`;
+      }
+      const byDay = {};
+      tasks.forEach(t => {
+        if (isRecurring(t)) {
+          expandRecurringOccurrences(t, fromISO, toISO).forEach(iso => {
+            if (!byDay[iso]) byDay[iso] = [];
+            byDay[iso].push(t);
+          });
+        } else {
+          taskDateRange(t).forEach(iso => {
+            if (iso < fromISO || iso > toISO) return;
+            if (!byDay[iso]) byDay[iso] = [];
+            byDay[iso].push(t);
+          });
+        }
+      });
+      return byDay;
+    }
+
+    function renderMain() {
+      const main = document.getElementById('mainView');
+      if (state.view === 'month') renderMonth(main);
+      else if (state.view === 'week') renderWeek(main);
+      else if (state.view === 'list') renderList(main);
+      else if (state.view === 'upcoming') renderUpcoming(main);
+    }
+
+    function renderMonth(main) {
+      const tasks = getFilteredTasks();
+      const year = state.currentYear, month = state.currentMonth;
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const startWeekday = (firstDay.getDay() + 6) % 7; // Lunes = 0
+      const daysInMonth = lastDay.getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
+
+      const tasksByDay = tasksByDayExpanded(tasks);
+
+      const weekdays = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+      let html = `
+        <div class="cal-header">
+          <div class="cal-month">${monthName(month, year)}</div>
+          <div class="cal-nav">
+            <button class="today-btn" id="todayBtn">Hoy</button>
+            <button id="prevMonthBtn" aria-label="Mes anterior">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button id="nextMonthBtn" aria-label="Mes siguiente">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="cal-grid">
+          ${weekdays.map(w => `<div class="cal-weekday">${w}</div>`).join('')}
+      `;
+
+      const todayStr = todayISO();
+      const totalCells = 42;
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate, isOther = false;
+        if (i < startWeekday) {
+          const day = prevMonthDays - startWeekday + i + 1;
+          cellDate = new Date(year, month - 1, day);
+          isOther = true;
+        } else if (i >= startWeekday + daysInMonth) {
+          const day = i - startWeekday - daysInMonth + 1;
+          cellDate = new Date(year, month + 1, day);
+          isOther = true;
+        } else {
+          const day = i - startWeekday + 1;
+          cellDate = new Date(year, month, day);
+        }
+        const iso = ymd(cellDate);
+        const dayTasks = tasksByDay[iso] || [];
+        const isToday = iso === todayStr;
+        const isSelected = iso === state.selectedDate;
+        const dotsHtml = dayTasks.slice(0, 6).map(t => {
+          const c = getCategoryById(t.category);
+          return `<span class="cal-day-dot" style="color:${c.color}"></span>`;
+        }).join('');
+        html += `<div class="cal-day ${isOther ? 'other-month' : ''} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}" data-date="${iso}">
+          <span class="cal-day-num">${cellDate.getDate()}</span>
+          <div class="cal-day-dots">${dotsHtml}</div>
+        </div>`;
+      }
+      html += '</div>';
+
+      // Day detail
+      const selectedTasks = (tasksByDay[state.selectedDate] || []).slice().sort(byTime);
+      html += `<div class="day-detail">
+        <div class="day-detail-title">${formatHumanDate(state.selectedDate)}</div>
+        ${selectedTasks.length ? renderTaskCards(selectedTasks, state.selectedDate) : `<div class="empty-state" style="padding:30px 0"><div class="empty-state-msg">Sin tareas este día. Toca + para agregar una.</div></div>`}
+      </div>`;
+
+      main.innerHTML = html;
+      document.getElementById('todayBtn').addEventListener('click', () => {
+        const t = new Date();
+        state.currentMonth = t.getMonth();
+        state.currentYear = t.getFullYear();
+        state.selectedDate = todayISO();
+        renderMain();
+      });
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        let m = state.currentMonth - 1, y = state.currentYear;
+        if (m < 0) { m = 11; y--; }
+        state.currentMonth = m; state.currentYear = y;
+        renderMain();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        let m = state.currentMonth + 1, y = state.currentYear;
+        if (m > 11) { m = 0; y++; }
+        state.currentMonth = m; state.currentYear = y;
+        renderMain();
+      });
+      main.querySelectorAll('.cal-day').forEach(cell => {
+        cell.addEventListener('click', () => {
+          state.selectedDate = cell.dataset.date;
+          renderMain();
+        });
+      });
+      attachTaskCardHandlers(main);
+    }
+
+    function byTime(a, b) {
+      const ta = a.startTime || '99:99';
+      const tb = b.startTime || '99:99';
+      return ta.localeCompare(tb);
+    }
+
+    function recurDaysLabel(days) {
+      const labels = ['lun','mar','mié','jue','vie','sáb','dom'];
+      return days.map(d => labels[d]).join(', ');
+    }
+
+    function renderTaskCards(tasks, contextDate = null) {
+      return `<div class="task-list">${tasks.map(t => taskCardHTML(t, contextDate)).join('')}</div>`;
+    }
+
+    function taskCardHTML(t, contextDate = null) {
+      const c = getCategoryById(t.category);
+      const multiDay = isMultiDay(t);
+      const recurring = isRecurring(t);
+      const ctxDate = contextDate || t.date;
+      const occurrenceDone = isOccurrenceDone(t, ctxDate);
+      const dateRangeStr = multiDay
+        ? `${formatShortDate(t.date)} – ${formatShortDate(t.endDate)}`
+        : '';
+      const time = t.startTime
+        ? (t.endTime ? `${t.startTime}–${t.endTime}` : t.startTime)
+        : '';
+      const duration = calcDuration(t.startTime, t.endTime);
+      const hasAttach = (t.attachments && t.attachments.length);
+      const attachIcons = hasAttach ? t.attachments.map(a => {
+        if (a.type === 'image') return `<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
+        return `<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`;
+      }).join('') : '';
+      // Meta line: date range for multi-day, time for single-day with time, otherwise just category
+      let metaInner = '';
+      if (multiDay) {
+        metaInner = `<span class="task-time" title="Evento de varios días">📅 ${dateRangeStr}</span>`;
+      } else if (time) {
+        metaInner = `<span class="task-time">${time}${duration ? ' · ' + duration : ''}</span>`;
+      }
+      // Recurrence indicator
+      const recurBadge = recurring
+        ? `<span class="task-recur" title="Se repite ${recurDaysLabel(t.recurrence.daysOfWeek)}">↻</span>`
+        : '';
+      return `
+        <div class="task-card ${occurrenceDone ? 'done' : ''} ${multiDay ? 'multi-day' : ''} ${recurring ? 'recurring' : ''}" style="--task-color:${c.color}" data-id="${t.id}" data-ctx-date="${ctxDate}">
+          <div class="task-check" data-check="${t.id}" data-ctx-date="${ctxDate}">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="task-body">
+            <div class="task-title">${recurBadge}${escapeHTML(t.title || '(sin título)')}</div>
+            <div class="task-meta">
+              ${metaInner}
+              <span class="task-cat" style="background:${c.color}">${c.name}</span>
+            </div>
+            ${t.notes ? `<div class="task-notes-preview">${escapeHTML(t.notes)}</div>` : ''}
+            ${attachIcons ? `<div class="task-attach-icons">${attachIcons}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHTML(s) {
+      if (!s) return '';
+      return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function renderList(main) {
+      const filtered = getFilteredTasks();
+      if (!filtered.length) {
+        main.innerHTML = emptyState('Sin tareas todavía', 'Toca el botón + para crear tu primera tarea');
+        return;
+      }
+      // Expand recurring + multi-day across a wide window
+      const ny = new Date().getFullYear();
+      const groups = tasksByDayExpanded(filtered, `${ny - 1}-01-01`, `${ny + 2}-12-31`);
+      const sortedDates = Object.keys(groups).sort();
+      if (!sortedDates.length) {
+        main.innerHTML = emptyState('Sin tareas todavía', 'Toca el botón + para crear tu primera tarea');
+        return;
+      }
+      let html = '';
+      sortedDates.forEach(date => {
+        const dayTasks = groups[date].slice().sort(byTime);
+        html += `<div class="task-group-label">${formatHumanDate(date)}</div>`;
+        html += renderTaskCards(dayTasks, date);
+      });
+      main.innerHTML = html;
+      attachTaskCardHandlers(main);
+    }
+
+    function renderUpcoming(main) {
+      const today = todayISO();
+      const filtered = getFilteredTasks().filter(t => !t.done);
+      const ny = new Date().getFullYear();
+      const all = tasksByDayExpanded(filtered, today, `${ny + 2}-12-31`);
+      const sortedDates = Object.keys(all).sort();
+      if (!sortedDates.length) {
+        main.innerHTML = emptyState('Todo al día', 'No tienes tareas pendientes. ¡Eres una máquina!');
+        return;
+      }
+      let html = '';
+      sortedDates.forEach(date => {
+        // Filter out occurrences that are done on this specific date
+        const dayTasks = all[date].slice().filter(t => !isOccurrenceDone(t, date)).sort(byTime);
+        if (!dayTasks.length) return;
+        html += `<div class="task-group-label">${formatHumanDate(date)}</div>`;
+        html += renderTaskCards(dayTasks, date);
+      });
+      main.innerHTML = html;
+      attachTaskCardHandlers(main);
+    }
+
+    /* ========== Week View ========== */
+    // Anchor a date to the start of its week (Monday)
+    function startOfWeek(d) {
+      const result = new Date(d);
+      const dow = (result.getDay() + 6) % 7; // 0 = Monday
+      result.setDate(result.getDate() - dow);
+      result.setHours(0, 0, 0, 0);
+      return result;
+    }
+
+    function renderWeek(main) {
+      const tasks = getFilteredTasks();
+      const anchor = parseISODate(state.selectedDate || todayISO());
+      const weekStart = startOfWeek(anchor);
+      const weekDates = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart);
+        d.setDate(weekStart.getDate() + i);
+        weekDates.push(d);
+      }
+      const todayStr = todayISO();
+      const tasksByDay = tasksByDayExpanded(tasks);
+
+      const monthRangeStr = (() => {
+        const a = weekDates[0], b = weekDates[6];
+        const sameMonth = a.getMonth() === b.getMonth();
+        if (sameMonth) {
+          return a.toLocaleDateString('es-MX', { day: 'numeric' }) + '–' +
+                 b.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        return a.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' – ' +
+               b.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+      })();
+
+      let html = `
+        <div class="cal-header">
+          <div class="cal-month">Semana</div>
+          <div class="cal-nav">
+            <button class="today-btn" id="weekTodayBtn">Hoy</button>
+            <button id="prevWeekBtn" aria-label="Semana anterior">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button id="nextWeekBtn" aria-label="Semana siguiente">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="week-range">${monthRangeStr}</div>
+        <div class="week-days">
+      `;
+
+      const weekdayNames = ['lun','mar','mié','jue','vie','sáb','dom'];
+      weekDates.forEach((d, idx) => {
+        const iso = ymd(d);
+        const isToday = iso === todayStr;
+        const dayTasks = (tasksByDay[iso] || []).slice().sort(byTime);
+        html += `
+          <div class="week-day ${isToday ? 'today' : ''}" data-date="${iso}">
+            <div class="week-day-header">
+              <span class="week-day-name">${weekdayNames[idx]}</span>
+              <span class="week-day-num">${d.getDate()}</span>
+            </div>
+            <div class="week-day-body">
+              ${dayTasks.length
+                ? dayTasks.map(t => weekTaskBlockHTML(t, iso)).join('')
+                : `<div class="week-day-empty">—</div>`
+              }
+            </div>
+          </div>
+        `;
+      });
+      html += '</div>';
+
+      main.innerHTML = html;
+
+      document.getElementById('weekTodayBtn').addEventListener('click', () => {
+        state.selectedDate = todayISO();
+        renderMain();
+      });
+      document.getElementById('prevWeekBtn').addEventListener('click', () => {
+        const d = parseISODate(state.selectedDate || todayISO());
+        d.setDate(d.getDate() - 7);
+        state.selectedDate = ymd(d);
+        // also realign month
+        state.currentMonth = d.getMonth();
+        state.currentYear = d.getFullYear();
+        renderMain();
+      });
+      document.getElementById('nextWeekBtn').addEventListener('click', () => {
+        const d = parseISODate(state.selectedDate || todayISO());
+        d.setDate(d.getDate() + 7);
+        state.selectedDate = ymd(d);
+        state.currentMonth = d.getMonth();
+        state.currentYear = d.getFullYear();
+        renderMain();
+      });
+      main.querySelectorAll('.week-task').forEach(el => {
+        el.addEventListener('click', () => openTaskModal(el.dataset.id));
+      });
+      main.querySelectorAll('.week-day-header').forEach(el => {
+        el.addEventListener('click', () => {
+          const day = el.closest('.week-day');
+          if (day) {
+            state.selectedDate = day.dataset.date;
+            state.view = 'month';
+            document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === 'month'));
+            renderMain();
+          }
+        });
+      });
+    }
+
+    function weekTaskBlockHTML(t, contextDate) {
+      const c = getCategoryById(t.category);
+      const multiDay = isMultiDay(t);
+      const time = t.startTime ? (t.endTime ? `${t.startTime}–${t.endTime}` : t.startTime) : '';
+      const isFirstDay = contextDate === t.date;
+      const isLastDay = contextDate === (t.endDate || t.date);
+      let cornerHint = '';
+      if (multiDay) {
+        if (isFirstDay) cornerHint = '▸';
+        else if (isLastDay) cornerHint = '◂';
+        else cornerHint = '═';
+      }
+      const occurrenceDone = isOccurrenceDone(t, contextDate);
+      return `
+        <div class="week-task ${occurrenceDone ? 'done' : ''}" style="--task-color:${c.color}; background:${c.color}1A; border-left-color:${c.color};" data-id="${t.id}">
+          ${time ? `<div class="week-task-time">${time}</div>` : ''}
+          <div class="week-task-title">${cornerHint ? `<span class="week-task-corner" style="color:${c.color}">${cornerHint}</span>` : ''}${escapeHTML(t.title)}</div>
+        </div>
+      `;
+    }
+
+    function emptyState(title, msg) {
+      return `<div class="empty-state">
+        <div class="empty-state-title">${title}</div>
+        <div class="empty-state-msg">${msg}</div>
+      </div>`;
+    }
+
+    function attachTaskCardHandlers(container) {
+      container.querySelectorAll('.task-card').forEach(card => {
+        const id = card.dataset.id;
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.task-check')) return;
+          openTaskModal(id);
+        });
+      });
+      container.querySelectorAll('.task-check').forEach(chk => {
+        chk.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = chk.dataset.check;
+          const ctxDate = chk.dataset.ctxDate;
+          const task = state.tasks.find(t => t.id === id);
+          if (task) {
+            toggleOccurrenceDone(task, ctxDate);
+            saveState();
+            renderMain();
+          }
+        });
+      });
+    }
+
+    /* ========== Task Modal ========== */
+    function openTaskModal(id = null) {
+      state.editingTaskId = id;
+      const modal = document.getElementById('taskModal');
+      const title = document.getElementById('taskModalTitle');
+      const delBtn = document.getElementById('deleteTaskBtn');
+
+      const titleInput = document.getElementById('taskTitle');
+      const dateInput = document.getElementById('taskDate');
+      const endDateInput = document.getElementById('taskEndDate');
+      const startInput = document.getElementById('taskStartTime');
+      const endInput = document.getElementById('taskEndTime');
+      const notesInput = document.getElementById('taskNotes');
+      const untilInput = document.getElementById('taskRecurUntil');
+
+      if (id) {
+        const t = state.tasks.find(tt => tt.id === id);
+        if (!t) return;
+        title.textContent = 'Editar tarea';
+        titleInput.value = t.title || '';
+        dateInput.value = t.date || todayISO();
+        endDateInput.value = t.endDate || '';
+        startInput.value = t.startTime || '';
+        endInput.value = t.endTime || '';
+        notesInput.value = t.notes || '';
+        state.pendingAttachments = (t.attachments || []).slice();
+        state.editingCategory = t.category || state.categories[0].id;
+        state.editingRecurDays = (t.recurrence && t.recurrence.daysOfWeek) ? t.recurrence.daysOfWeek.slice() : [];
+        untilInput.value = (t.recurrence && t.recurrence.until) || '';
+        delBtn.style.display = '';
+      } else {
+        title.textContent = 'Nueva tarea';
+        titleInput.value = '';
+        dateInput.value = state.selectedDate || todayISO();
+        endDateInput.value = '';
+        startInput.value = '';
+        endInput.value = '';
+        notesInput.value = '';
+        state.pendingAttachments = [];
+        state.editingCategory = state.categories[0].id;
+        state.editingRecurDays = [];
+        untilInput.value = '';
+        delBtn.style.display = 'none';
+      }
+      updateTimesGroupVisibility();
+      updateRecurButtonsUI();
+      renderCategoryPicker();
+      renderAttachmentsList();
+      openModal(modal);
+      setTimeout(() => titleInput.focus(), 250);
+    }
+
+    function updateRecurButtonsUI() {
+      document.querySelectorAll('#repeatDays .repeat-day').forEach(btn => {
+        const day = parseInt(btn.dataset.day);
+        btn.classList.toggle('active', (state.editingRecurDays || []).includes(day));
+      });
+      // If recurrence is active, disable end-date (multi-day) - mutually exclusive
+      const hasRecur = (state.editingRecurDays || []).length > 0;
+      const endDateInput = document.getElementById('taskEndDate');
+      if (endDateInput) {
+        endDateInput.disabled = hasRecur;
+        endDateInput.style.opacity = hasRecur ? '0.4' : '1';
+      }
+    }
+
+    function updateTimesGroupVisibility() {
+      // When task spans multiple days, de-emphasize the times group
+      const startVal = document.getElementById('taskDate').value;
+      const endVal = document.getElementById('taskEndDate').value;
+      const timesGroup = document.getElementById('taskTimesGroup');
+      const isMultiDay = endVal && endVal > startVal;
+      if (timesGroup) {
+        timesGroup.style.opacity = isMultiDay ? '0.4' : '1';
+        timesGroup.style.pointerEvents = isMultiDay ? 'none' : '';
+        const label = timesGroup.querySelector('.form-label');
+        if (label) {
+          label.innerHTML = isMultiDay
+            ? 'Hora <span style="color:var(--text-faint); font-weight:400; text-transform:none; letter-spacing:0;">(ignorada en eventos de varios días)</span>'
+            : 'Hora';
+        }
+      }
+    }
+
+    function renderCategoryPicker() {
+      const picker = document.getElementById('catPicker');
+      picker.innerHTML = state.categories.map(c => `
+        <div class="cat-option ${state.editingCategory === c.id ? 'selected' : ''}" data-id="${c.id}" style="--cat-color:${c.color}">
+          <span class="cat-swatch"></span><span>${c.name}</span>
+        </div>
+      `).join('');
+      picker.querySelectorAll('.cat-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+          state.editingCategory = opt.dataset.id;
+          renderCategoryPicker();
+        });
+      });
+    }
+
+    function renderAttachmentsList() {
+      const list = document.getElementById('attachmentsList');
+      if (!state.pendingAttachments.length) { list.innerHTML = ''; return; }
+      list.innerHTML = state.pendingAttachments.map((a, i) => `
+        <div class="attachment-item">
+          ${a.type === 'image' ? `<img src="${a.data}" alt="" />` : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`}
+          <span class="name">${escapeHTML(a.name || (a.type === 'image' ? 'Imagen' : a.data))}</span>
+          ${a.type === 'link' ? `<a href="${a.data}" target="_blank" rel="noopener" style="font-size:11px;color:var(--text-muted);text-decoration:none;border:1px solid var(--border);padding:2px 6px;border-radius:4px;">abrir</a>` : ''}
+          <button class="remove" data-remove="${i}" aria-label="Quitar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.pendingAttachments.splice(Number(btn.dataset.remove), 1);
+          renderAttachmentsList();
+        });
+      });
+    }
+
+    function saveTask() {
+      const title = document.getElementById('taskTitle').value.trim();
+      const date = document.getElementById('taskDate').value || todayISO();
+      let endDate = document.getElementById('taskEndDate').value || '';
+      // Normalize: if endDate is empty or same/before start, treat as single-day
+      if (endDate && endDate <= date) endDate = '';
+      let startTime = document.getElementById('taskStartTime').value || '';
+      let endTime = document.getElementById('taskEndTime').value || '';
+      // Multi-day events ignore times
+      if (endDate) { startTime = ''; endTime = ''; }
+      const notes = document.getElementById('taskNotes').value.trim();
+
+      // Build recurrence object
+      const recurDays = (state.editingRecurDays || []).slice().sort();
+      const recurUntil = document.getElementById('taskRecurUntil').value || '';
+      let recurrence = null;
+      if (recurDays.length) {
+        // Recurring tasks can't be multi-day (mutually exclusive)
+        endDate = '';
+        recurrence = { pattern: 'weekly', daysOfWeek: recurDays, until: recurUntil || '' };
+      }
+
+      if (!title) {
+        toast('Pon un título a la tarea');
+        return;
+      }
+      if (state.editingTaskId) {
+        const t = state.tasks.find(t => t.id === state.editingTaskId);
+        if (t) {
+          t.title = title; t.date = date; t.endDate = endDate;
+          t.startTime = startTime; t.endTime = endTime;
+          t.notes = notes; t.category = state.editingCategory;
+          t.attachments = state.pendingAttachments.slice();
+          t.recurrence = recurrence;
+        }
+        toast('Tarea actualizada');
+      } else {
+        state.tasks.push({
+          id: uid(), title, date, endDate, startTime, endTime, notes,
+          category: state.editingCategory,
+          attachments: state.pendingAttachments.slice(),
+          recurrence,
+          done: false, createdAt: Date.now(),
+        });
+        toast('Tarea creada');
+      }
+      saveState();
+      closeAllModals();
+      renderMain();
+    }
+
+    function deleteTask() {
+      if (!state.editingTaskId) return;
+      if (!confirm('¿Eliminar esta tarea?')) return;
+      state.tasks = state.tasks.filter(t => t.id !== state.editingTaskId);
+      saveState();
+      closeAllModals();
+      renderMain();
+      toast('Tarea eliminada');
+    }
+
+    /* ========== Image Attach ========== */
+    function handleImageAttach(file) {
+      if (!file) return;
+      const MAX_BYTES = 1500000; // ~1.5MB raw
+      if (file.size > MAX_BYTES) {
+        toast('Imagen muy grande (máx 1.5 MB)');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        // Compress via canvas
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1200;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width *= ratio; height *= ratio;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          state.pendingAttachments.push({ type: 'image', data: dataUrl, name: file.name });
+          renderAttachmentsList();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ========== Settings ========== */
+    function openSettingsModal() {
+      document.getElementById('appNameInput').value = state.appName;
+      document.querySelectorAll('#themeOptions .theme-option').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.theme === state.theme);
+      });
+      renderCategoriesEditor();
+      updateNotifyUI();
+      openModal(document.getElementById('settingsModal'));
+    }
+
+    function renderCategoriesEditor() {
+      const container = document.getElementById('categoriesEditor');
+      container.innerHTML = state.categories.map((c, i) => `
+        <div style="display:flex; gap:8px; align-items:center; padding:6px 0;">
+          <input type="color" value="${c.color}" data-cat-color="${c.id}" style="width:32px;height:32px;border:none;background:none;padding:0;cursor:pointer;" />
+          <input type="text" class="form-input" value="${escapeHTML(c.name)}" data-cat-name="${c.id}" style="flex:1; padding:6px 10px;" />
+          <button class="icon-btn" data-cat-delete="${c.id}" aria-label="Eliminar" style="color:var(--text-muted)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      `).join('');
+      container.querySelectorAll('[data-cat-color]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const cat = getCategoryById(inp.dataset.catColor);
+          cat.color = inp.value;
+          saveState();
+          renderFilters(); renderMain();
+        });
+      });
+      container.querySelectorAll('[data-cat-name]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const cat = getCategoryById(inp.dataset.catName);
+          cat.name = inp.value.trim() || cat.name;
+          saveState();
+          renderFilters(); renderMain();
+        });
+      });
+      container.querySelectorAll('[data-cat-delete]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.categories.length <= 1) { toast('Necesitas al menos una categoría'); return; }
+          if (!confirm('Eliminar esta categoría? Las tareas con esta categoría se moverán a la primera.')) return;
+          const delId = btn.dataset.catDelete;
+          state.categories = state.categories.filter(c => c.id !== delId);
+          const fallback = state.categories[0].id;
+          state.tasks.forEach(t => { if (t.category === delId) t.category = fallback; });
+          saveState();
+          renderCategoriesEditor(); renderFilters(); renderMain();
+        });
+      });
+    }
+
+    function addCategory() {
+      const palette = ['#0D5C5C','#C84B31','#5C4B8C','#D62B36','#2D5A3F','#B8862E','#8B5A3C','#4A6FA5','#7A8450','#A03E99'];
+      const used = state.categories.map(c => c.color);
+      const color = palette.find(p => !used.includes(p)) || palette[Math.floor(Math.random()*palette.length)];
+      const newCat = {
+        id: 'cat_' + uid().slice(2,8),
+        name: 'Nueva',
+        color: color,
+      };
+      state.categories.push(newCat);
+      saveState();
+      renderCategoriesEditor(); renderFilters();
+    }
+
+    function exportJSON() {
+      const data = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        tasks: state.tasks,
+        categories: state.categories,
+        appName: state.appName,
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${state.appName.replace(/[^a-z0-9]/gi, '-').toLowerCase()}-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Respaldo descargado');
+    }
+
+    function importJSON(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.tasks)) throw new Error('Formato inválido');
+          if (!confirm(`Importar ${data.tasks.length} tareas? Se reemplazarán las actuales.`)) return;
+          state.tasks = data.tasks;
+          if (Array.isArray(data.categories) && data.categories.length) state.categories = data.categories;
+          if (data.appName) state.appName = data.appName;
+          saveState();
+          renderAll();
+          closeAllModals();
+          toast('Respaldo restaurado');
+        } catch (err) {
+          toast('Archivo inválido');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearAll() {
+      if (!confirm('¿Borrar TODAS las tareas? Esto no se puede deshacer.')) return;
+      if (!confirm('¿Estás 100% seguro?')) return;
+      state.tasks = [];
+      saveState();
+      renderMain();
+      toast('Todo borrado');
+    }
+
+    /* ========== Notifications ========== */
+    const NOTIFY_LEAD_MIN = 40;
+
+    function notificationsAvailable() {
+      return ('Notification' in window) && ('serviceWorker' in navigator);
+    }
+
+    function updateNotifyUI() {
+      const btn = document.getElementById('notifyToggleBtn');
+      const hint = document.getElementById('notifyHint');
+      if (!btn) return;
+
+      if (!notificationsAvailable()) {
+        btn.textContent = 'No disponible';
+        btn.disabled = true;
+        hint.textContent = 'Tu navegador no soporta notificaciones.';
+        return;
+      }
+      const perm = Notification.permission;
+      if (perm === 'denied') {
+        btn.textContent = 'Bloqueado';
+        btn.disabled = true;
+        hint.innerHTML = 'Bloqueaste las notificaciones antes. Para activarlas: ajustes del navegador → permisos del sitio → notificaciones → permitir.';
+      } else if (perm === 'granted' && state.notificationsEnabled) {
+        btn.textContent = 'Desactivar';
+        btn.disabled = false;
+        hint.innerHTML = 'Activadas. <strong>En iPhone</strong> debes instalar la app a la pantalla de inicio (iOS 16.4+). <strong>En Android</strong> funciona aunque cierres la app.';
+      } else {
+        btn.textContent = 'Activar';
+        btn.disabled = false;
+        hint.textContent = 'Pulsa "Activar" y acepta el permiso del navegador.';
+      }
+    }
+
+    async function toggleNotifications() {
+      if (!notificationsAvailable()) return;
+      if (state.notificationsEnabled && Notification.permission === 'granted') {
+        // Disable
+        state.notificationsEnabled = false;
+        saveState();
+        cancelAllScheduledNotifications();
+        updateNotifyUI();
+        toast('Notificaciones desactivadas');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === 'granted') {
+        state.notificationsEnabled = true;
+        saveState();
+        const n = await scheduleAllNotifications();
+        toast(`Notificaciones activadas (${n} programadas)`);
+      } else {
+        state.notificationsEnabled = false;
+        saveState();
+        toast('Permiso denegado');
+      }
+      updateNotifyUI();
+    }
+
+    async function cancelAllScheduledNotifications() {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (!reg) return;
+        if (reg.getNotifications) {
+          const existing = await reg.getNotifications({ includeTriggered: true });
+          existing.forEach(n => n.close());
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    async function scheduleAllNotifications() {
+      if (!state.notificationsEnabled) return 0;
+      if (!notificationsAvailable()) return 0;
+      if (Notification.permission !== 'granted') return 0;
+
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) return 0;
+
+      const now = Date.now();
+      const horizonDays = 14; // schedule 2 weeks ahead
+      const horizonMs = now + horizonDays * 24 * 60 * 60 * 1000;
+      const today = todayISO();
+      const horizonISO = ymd(new Date(horizonMs));
+
+      // Cancel existing scheduled ones to avoid duplicates
+      await cancelAllScheduledNotifications();
+
+      // Expand recurring + multi-day for the window
+      const tasks = expandTasksForRange(state.tasks, today, horizonISO);
+
+      const items = [];
+      for (const t of tasks) {
+        if (t.done) continue;
+        if (!t.startTime) continue; // only notify timed tasks
+        const [h, m] = t.startTime.split(':').map(Number);
+        if (isNaN(h) || isNaN(m)) continue;
+        const taskDate = parseISODate(t.date);
+        const taskTime = new Date(taskDate);
+        taskTime.setHours(h, m, 0, 0);
+        const notifyMs = taskTime.getTime() - NOTIFY_LEAD_MIN * 60 * 1000;
+        if (notifyMs <= now) continue;
+        if (notifyMs > horizonMs) continue;
+        const tag = 'task-' + (t._occurrenceOf || t.id) + '-' + t.date;
+        items.push({
+          notifyAt: notifyMs,
+          title: t.title,
+          options: {
+            body: `Empieza a las ${t.startTime}${t.endTime ? '–' + t.endTime : ''}`,
+            tag,
+            icon: './icons/icon-192.png',
+            badge: './icons/icon-192.png',
+            data: { taskId: t._occurrenceOf || t.id, date: t.date }
+          }
+        });
+      }
+
+      // Try TimestampTrigger first (Chrome/Android — works when app closed)
+      const hasTrigger = ('showTrigger' in Notification.prototype) && (typeof TimestampTrigger !== 'undefined');
+      let scheduledViaTrigger = 0;
+      if (hasTrigger) {
+        for (const item of items) {
+          try {
+            await reg.showNotification(item.title, {
+              ...item.options,
+              showTrigger: new TimestampTrigger(item.notifyAt),
+            });
+            scheduledViaTrigger++;
+          } catch (e) {
+            console.warn('Trigger failed for', item.title, e);
+          }
+        }
+      }
+
+      // Fallback for items not scheduled via trigger: post to SW for setTimeout-based scheduling.
+      // This only works while the page or SW stays alive (iOS limitation).
+      if (!hasTrigger && items.length > 0 && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({
+          type: 'SCHEDULE_NOTIFICATIONS',
+          items
+        });
+      }
+
+      return items.length;
+    }
+
+    async function maybeRescheduleNotifications() {
+      // Called after task changes / app open
+      if (state.notificationsEnabled && Notification.permission === 'granted') {
+        try { await scheduleAllNotifications(); } catch (e) { console.warn(e); }
+      }
+    }
+
+    /* ========== PDF ========== */
+    function openPdfModal() {
+      state.pdfRange = 'week';
+      state.pdfFormat = 'grid';
+      state.pdfCatFilter = [];
+      document.querySelectorAll('#pdfRangeOptions .theme-option').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.range === 'week');
+      });
+      document.querySelectorAll('#pdfFormatOptions .theme-option').forEach(opt => {
+        opt.classList.toggle('active', opt.dataset.format === 'grid');
+      });
+      renderPdfCatFilter();
+      openModal(document.getElementById('pdfModal'));
+    }
+
+    function renderPdfCatFilter() {
+      const c = document.getElementById('pdfCatFilter');
+      c.innerHTML = state.categories.map(cat => `
+        <div class="cat-option ${state.pdfCatFilter.includes(cat.id) ? 'selected' : ''}" data-pdf-cat="${cat.id}" style="--cat-color:${cat.color}">
+          <span class="cat-swatch"></span><span>${cat.name}</span>
+        </div>
+      `).join('');
+      c.querySelectorAll('[data-pdf-cat]').forEach(opt => {
+        opt.addEventListener('click', () => {
+          const id = opt.dataset.pdfCat;
+          const i = state.pdfCatFilter.indexOf(id);
+          if (i >= 0) state.pdfCatFilter.splice(i, 1);
+          else state.pdfCatFilter.push(id);
+          renderPdfCatFilter();
+        });
+      });
+    }
+
+    function generatePDF() {
+      if (state.pdfFormat === 'grid') generatePDFGrid();
+      else generatePDFList();
+    }
+
+    // Returns flat list of tasks, expanding recurring tasks into individual virtual occurrences within range
+    function expandTasksForRange(tasks, fromISO, toISO) {
+      const result = [];
+      tasks.forEach(t => {
+        if (isRecurring(t)) {
+          expandRecurringOccurrences(t, fromISO, toISO).forEach(iso => {
+            // Virtual occurrence: same task, but with date set to occurrence
+            result.push({ ...t, date: iso, endDate: '', recurrence: null, _occurrenceOf: t.id });
+          });
+        } else {
+          const tStart = t.date;
+          const tEnd = t.endDate || t.date;
+          if (tStart <= toISO && tEnd >= fromISO) result.push(t);
+        }
+      });
+      return result;
+    }
+
+    function generatePDFList() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+
+      const today = new Date();
+      const anchor = parseISODate(state.selectedDate || todayISO());
+      let startDate, endDate, rangeLabel;
+      if (state.pdfRange === 'week') {
+        startDate = startOfWeek(anchor);
+        endDate = new Date(startDate); endDate.setDate(startDate.getDate() + 6);
+        rangeLabel = 'Semana';
+      } else if (state.pdfRange === 'next7') {
+        startDate = new Date(anchor);
+        endDate = new Date(anchor); endDate.setDate(anchor.getDate() + 6);
+        rangeLabel = 'Próximos 7 días';
+      } else {
+        startDate = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+        endDate = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
+        rangeLabel = anchor.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+      }
+
+      const startISO = ymd(startDate);
+      const endISO = ymd(endDate);
+      // Expand recurring tasks; include multi-day tasks that overlap
+      let tasks = expandTasksForRange(state.tasks, startISO, endISO);
+      if (state.pdfCatFilter.length) tasks = tasks.filter(t => state.pdfCatFilter.includes(t.category));
+      tasks.sort((a,b) => (a.date + (a.startTime||'')).localeCompare(b.date + (b.startTime||'')));
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const margin = 40;
+      let y = margin;
+
+      // Header
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(28);
+      doc.setTextColor(20, 20, 20);
+      doc.text(state.appName, margin, y);
+      y += 26;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(110, 110, 110);
+      const rangeStr = `${rangeLabel.toUpperCase()} · ${startDate.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} — ${endDate.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+      doc.text(rangeStr, margin, y);
+      y += 8;
+      doc.setDrawColor(220, 215, 205);
+      doc.setLineWidth(0.5);
+      doc.line(margin, y, pageWidth - margin, y);
+      y += 24;
+
+      if (!tasks.length) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(14);
+        doc.setTextColor(140, 140, 140);
+        doc.text('Sin tareas en este rango.', margin, y);
+      } else {
+        // Expand multi-day tasks: each day they overlap gets the task
+        const byDate = {};
+        tasks.forEach(t => {
+          taskDateRange(t).forEach(iso => {
+            if (iso < startISO || iso > endISO) return;
+            (byDate[iso] ||= []).push(t);
+          });
+        });
+        const dates = Object.keys(byDate).sort();
+        dates.forEach(dt => {
+          if (y > 760) { doc.addPage(); y = margin; }
+          const d = parseISODate(dt);
+          const isToday = dt === todayISO();
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(12);
+          doc.setTextColor(20, 20, 20);
+          const dateLbl = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+          doc.text(dateLbl + (isToday ? '  ·  hoy' : ''), margin, y);
+          y += 14;
+          doc.setDrawColor(235, 230, 220);
+          doc.line(margin, y, pageWidth - margin, y);
+          y += 14;
+
+          byDate[dt].forEach(t => {
+            if (y > 780) { doc.addPage(); y = margin; }
+            const c = getCategoryById(t.category);
+            const rgb = hexToRgb(c.color);
+            doc.setFillColor(rgb.r, rgb.g, rgb.b);
+            doc.circle(margin + 4, y - 3, 3, 'F');
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(11);
+            if (t.done) doc.setTextColor(150, 150, 150);
+            else doc.setTextColor(20, 20, 20);
+            const titleText = pdfSafe(t.title) + (t.done ? '  ·  hecho' : '');
+            const titleLines = doc.splitTextToSize(titleText, pageWidth - margin - 40 - 100);
+            doc.text(titleLines, margin + 14, y);
+            const titleHeight = titleLines.length * 12;
+
+            // Time or date range on right
+            let metaTop = '';
+            if (isMultiDay(t)) {
+              metaTop = `${formatShortDate(t.date)} – ${formatShortDate(t.endDate)}`;
+            } else if (t.startTime) {
+              metaTop = t.endTime ? `${t.startTime}–${t.endTime}` : t.startTime;
+            }
+            if (metaTop) {
+              doc.setTextColor(110, 110, 110);
+              doc.setFontSize(9);
+              doc.text(metaTop, pageWidth - margin, y, { align: 'right' });
+            }
+            doc.setTextColor(rgb.r, rgb.g, rgb.b);
+            doc.setFontSize(8);
+            doc.text(c.name.toUpperCase(), pageWidth - margin, y + (metaTop ? 11 : 0), { align: 'right' });
+
+            y += Math.max(titleHeight, 18);
+
+            if (t.notes) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(9);
+              doc.setTextColor(110, 110, 110);
+              const noteLines = doc.splitTextToSize(pdfSafe(t.notes), pageWidth - margin - 30);
+              doc.text(noteLines, margin + 14, y);
+              y += noteLines.length * 11 + 2;
+            }
+            y += 6;
+          });
+          y += 10;
+        });
+      }
+
+      addPdfFooter(doc, today);
+
+      const fname = `${state.appName.replace(/[^a-z0-9]/gi,'-').toLowerCase()}-lista-${todayISO()}.pdf`;
+      doc.save(fname);
+      closeAllModals();
+      toast('PDF generado');
+    }
+
+    function generatePDFGrid() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' });
+
+      const today = new Date();
+      // Anchor week to selected date (so user can navigate and export any week)
+      const anchorDate = parseISODate(state.selectedDate || todayISO());
+      // Determine which week(s) to render
+      let weeksToRender = [];
+      if (state.pdfRange === 'month') {
+        const monthStart = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), 1);
+        const monthEnd = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + 1, 0);
+        let w = startOfWeek(monthStart);
+        while (w <= monthEnd) {
+          weeksToRender.push(new Date(w));
+          w.setDate(w.getDate() + 7);
+        }
+      } else {
+        // 'week' and 'next7' both produce a single weekly grid anchored to selected date's week
+        weeksToRender.push(startOfWeek(anchorDate));
+      }
+
+      weeksToRender.forEach((weekStart, idx) => {
+        if (idx > 0) doc.addPage();
+        renderWeekGridPage(doc, weekStart);
+      });
+
+      addPdfFooter(doc, today);
+
+      const fname = `${state.appName.replace(/[^a-z0-9]/gi,'-').toLowerCase()}-semana-${ymd(anchorDate)}.pdf`;
+      doc.save(fname);
+      closeAllModals();
+      toast('PDF generado');
+    }
+
+    function renderWeekGridPage(doc, weekStart) {
+      const today = new Date();
+      const weekDates = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart);
+        d.setDate(weekStart.getDate() + i);
+        weekDates.push(d);
+      }
+      const weekStartISO = ymd(weekDates[0]);
+      const weekEndISO = ymd(weekDates[6]);
+
+      // Expand recurring tasks; include multi-day tasks that overlap
+      let tasks = expandTasksForRange(state.tasks, weekStartISO, weekEndISO);
+      if (state.pdfCatFilter.length) tasks = tasks.filter(t => state.pdfCatFilter.includes(t.category));
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 24;
+
+      // Header
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(22);
+      doc.setTextColor(20, 20, 20);
+      doc.text(state.appName, margin, margin + 18);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(110, 110, 110);
+      const weekLabel = `SEMANA · ${weekDates[0].toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })} — ${weekDates[6].toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}`.toUpperCase();
+      doc.text(weekLabel, margin, margin + 32);
+
+      // Grid area
+      const gridTop = margin + 46;
+      const gridBottom = pageHeight - margin - 16;
+      const gridLeft = margin;
+      const gridRight = pageWidth - margin;
+      const gridWidth = gridRight - gridLeft;
+
+      const timeColWidth = 40;
+      const dayColWidth = (gridWidth - timeColWidth) / 7;
+
+      const dayHeaderHeight = 28;
+
+      // Calculate all-day section size based on number of stacked all-day tasks
+      const allDayTasks = tasks.filter(t => isMultiDay(t) || !t.startTime);
+      const timedTasks = tasks.filter(t => !isMultiDay(t) && t.startTime);
+
+      const startHour = 7;
+      const endHour = 22;
+      const numHours = endHour - startHour;
+
+      // First pass: layout all-day tasks to determine height needed
+      const allDayLayout = layoutAllDayTasks(allDayTasks, weekDates);
+      const allDayRows = allDayLayout.maxRow + 1;
+      const allDaySlotHeight = 13;
+      const allDayRowHeight = Math.max(22, allDayRows * allDaySlotHeight + 6);
+
+      const timeGridTop = gridTop + dayHeaderHeight + allDayRowHeight;
+      const timeGridBottom = gridBottom;
+      const timeGridHeight = timeGridBottom - timeGridTop;
+      const hourHeight = timeGridHeight / numHours;
+
+      // === Draw outer borders ===
+      doc.setDrawColor(180, 175, 165);
+      doc.setLineWidth(0.6);
+      doc.rect(gridLeft, gridTop, gridWidth, gridBottom - gridTop);
+
+      // Horizontal: under day headers, under all-day row
+      doc.line(gridLeft, gridTop + dayHeaderHeight, gridRight, gridTop + dayHeaderHeight);
+      doc.line(gridLeft, timeGridTop, gridRight, timeGridTop);
+
+      // === Vertical lines (column separators) ===
+      doc.setDrawColor(200, 195, 185);
+      doc.setLineWidth(0.4);
+      // line after time column
+      doc.line(gridLeft + timeColWidth, gridTop, gridLeft + timeColWidth, gridBottom);
+      // lines between days
+      for (let i = 1; i < 7; i++) {
+        const x = gridLeft + timeColWidth + i * dayColWidth;
+        doc.line(x, gridTop, x, gridBottom);
+      }
+
+      // === Hourly horizontal lines ===
+      doc.setDrawColor(230, 225, 215);
+      doc.setLineWidth(0.3);
+      for (let h = 1; h < numHours; h++) {
+        const y = timeGridTop + h * hourHeight;
+        doc.line(gridLeft + timeColWidth, y, gridRight, y);
+      }
+
+      // === Day headers ===
+      const weekdayNames = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+      const todayISOStr = todayISO();
+      weekDates.forEach((d, i) => {
+        const colX = gridLeft + timeColWidth + i * dayColWidth;
+        const isToday = ymd(d) === todayISOStr;
+        if (isToday) {
+          doc.setFillColor(255, 245, 220);
+          doc.rect(colX, gridTop, dayColWidth, dayHeaderHeight, 'F');
+        }
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(110, 110, 110);
+        doc.setFontSize(8);
+        doc.text(weekdayNames[i], colX + dayColWidth / 2, gridTop + 11, { align: 'center' });
+        doc.setFont('helvetica', isToday ? 'bold' : 'normal');
+        doc.setTextColor(20, 20, 20);
+        doc.setFontSize(14);
+        doc.text(String(d.getDate()), colX + dayColWidth / 2, gridTop + 24, { align: 'center' });
+      });
+
+      // === Time labels ===
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.setTextColor(140, 140, 140);
+      doc.text('todo el día', gridLeft + timeColWidth / 2, gridTop + dayHeaderHeight + 12, { align: 'center' });
+
+      for (let h = 0; h <= numHours; h++) {
+        const y = timeGridTop + h * hourHeight + 3;
+        const hour = startHour + h;
+        if (hour > endHour) continue;
+        const hStr = `${hour}:00`;
+        doc.text(hStr, gridLeft + timeColWidth - 4, y, { align: 'right' });
+      }
+
+      // === Draw all-day tasks ===
+      const allDayTop = gridTop + dayHeaderHeight + 3;
+      allDayLayout.placed.forEach(({ task: t, row, start, end }) => {
+        const c = getCategoryById(t.category);
+        const rgb = hexToRgb(c.color);
+        const x = gridLeft + timeColWidth + start * dayColWidth + 2;
+        const w = (end - start + 1) * dayColWidth - 4;
+        const y = allDayTop + row * allDaySlotHeight;
+        const h = allDaySlotHeight - 2;
+
+        doc.setFillColor(rgb.r, rgb.g, rgb.b);
+        doc.roundedRect(x, y, w, h, 2, 2, 'F');
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        const safeTitle = pdfSafe(t.title);
+        const maxChars = Math.floor(w / 4);
+        const titleClean = safeTitle.length > maxChars ? safeTitle.slice(0, maxChars - 2) + '…' : safeTitle;
+        doc.text(titleClean, x + 4, y + 8);
+      });
+
+      // === Draw timed tasks ===
+      timedTasks.forEach(t => {
+        const dayIdx = weekDates.findIndex(d => ymd(d) === t.date);
+        if (dayIdx < 0) return;
+        const [sh, sm] = t.startTime.split(':').map(Number);
+        let startMinutes = sh * 60 + sm;
+        let endMinutes;
+        if (t.endTime) {
+          const [eh, em] = t.endTime.split(':').map(Number);
+          endMinutes = eh * 60 + em;
+        } else {
+          endMinutes = startMinutes + 45;
+        }
+
+        const startHourMin = startHour * 60;
+        const endHourMin = endHour * 60;
+        if (endMinutes <= startHourMin || startMinutes >= endHourMin) return;
+
+        const clampedStart = Math.max(startMinutes, startHourMin);
+        const clampedEnd = Math.min(endMinutes, endHourMin);
+
+        const y0 = timeGridTop + (clampedStart - startHourMin) / 60 * hourHeight;
+        const y1 = timeGridTop + (clampedEnd - startHourMin) / 60 * hourHeight;
+        const x = gridLeft + timeColWidth + dayIdx * dayColWidth + 2;
+        const w = dayColWidth - 4;
+        const h = Math.max(y1 - y0, 14);
+
+        const c = getCategoryById(t.category);
+        const rgb = hexToRgb(c.color);
+        // Lighter tint background
+        const lightR = Math.round(255 - (255 - rgb.r) * 0.15);
+        const lightG = Math.round(255 - (255 - rgb.g) * 0.15);
+        const lightB = Math.round(255 - (255 - rgb.b) * 0.15);
+        doc.setFillColor(lightR, lightG, lightB);
+        doc.roundedRect(x, y0, w, h, 2, 2, 'F');
+        // Left stripe
+        doc.setFillColor(rgb.r, rgb.g, rgb.b);
+        doc.rect(x, y0, 2.5, h, 'F');
+
+        // Time
+        doc.setTextColor(110, 110, 110);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.5);
+        doc.text(t.startTime, x + 5, y0 + 7);
+        // Title
+        doc.setTextColor(Math.round(rgb.r * 0.7), Math.round(rgb.g * 0.7), Math.round(rgb.b * 0.7));
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        const maxLines = Math.max(1, Math.floor((h - 14) / 8));
+        const lines = doc.splitTextToSize(pdfSafe(t.title), w - 6).slice(0, maxLines);
+        doc.text(lines, x + 5, y0 + 14);
+      });
+    }
+
+    // Lays out all-day tasks into stacked rows, returning placement info
+    function layoutAllDayTasks(allDayTasks, weekDates) {
+      const weekStartIso = ymd(weekDates[0]);
+      const weekEndIso = ymd(weekDates[6]);
+      // Compute column span per task, clamped to this week
+      const items = allDayTasks.map(t => {
+        const tStart = t.date < weekStartIso ? weekStartIso : t.date;
+        const tEnd = (t.endDate || t.date) > weekEndIso ? weekEndIso : (t.endDate || t.date);
+        const start = weekDates.findIndex(d => ymd(d) === tStart);
+        const end = weekDates.findIndex(d => ymd(d) === tEnd);
+        return { task: t, start: Math.max(0, start), end: Math.max(0, end) };
+      }).filter(item => item.start >= 0 && item.end >= 0)
+        .sort((a, b) => {
+          // Multi-day first, then by start
+          const aMulti = a.end > a.start ? 0 : 1;
+          const bMulti = b.end > b.start ? 0 : 1;
+          if (aMulti !== bMulti) return aMulti - bMulti;
+          if (a.start !== b.start) return a.start - b.start;
+          return (b.end - b.start) - (a.end - a.start);
+        });
+
+      // Place each in lowest available row
+      const placed = [];
+      const rowOccupancy = []; // rowOccupancy[row] = array of bools per day (7 days)
+      items.forEach(item => {
+        let row = 0;
+        while (true) {
+          if (!rowOccupancy[row]) rowOccupancy[row] = new Array(7).fill(false);
+          let conflict = false;
+          for (let i = item.start; i <= item.end; i++) {
+            if (rowOccupancy[row][i]) { conflict = true; break; }
+          }
+          if (!conflict) break;
+          row++;
+          if (row > 8) return; // safety cap
+        }
+        // mark
+        for (let i = item.start; i <= item.end; i++) {
+          rowOccupancy[row][i] = true;
+        }
+        placed.push({ ...item, row });
+      });
+      const maxRow = placed.length ? Math.max(...placed.map(p => p.row)) : -1;
+      return { placed, maxRow };
+    }
+
+    function addPdfFooter(doc, today) {
+      const totalPages = doc.internal.getNumberOfPages();
+      const pageWidth = doc.internal.pageSize.getWidth();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(160, 160, 160);
+        const ph = doc.internal.pageSize.getHeight();
+        doc.text(`Generado ${today.toLocaleDateString('es-MX')} · ${state.appName}`, 24, ph - 10);
+        doc.text(`${i} / ${totalPages}`, pageWidth - 24, ph - 10, { align: 'right' });
+      }
+    }
+
+    function hexToRgb(hex) {
+      const m = hex.replace('#', '').match(/.{2}/g);
+      return { r: parseInt(m[0],16), g: parseInt(m[1],16), b: parseInt(m[2],16) };
+    }
+
+    // Strip emoji and other chars that jsPDF helvetica doesn't render properly
+    function pdfSafe(s) {
+      if (!s) return '';
+      // Remove emoji blocks (Misc Symbols, Pictographs, Transport, Flags, etc.)
+      return String(s)
+        .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
+        .replace(/[\u{2600}-\u{27BF}]/gu, '')
+        .replace(/[\u{1F000}-\u{1F1FF}]/gu, '')
+        .replace(/[\u{FE00}-\u{FE0F}]/gu, '')
+        .replace(/[\u{200D}]/gu, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    /* ========== Modal Helpers ========== */
+    function openModal(modal) {
+      document.getElementById('backdrop').classList.add('open');
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeAllModals() {
+      document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+      document.getElementById('backdrop').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    /* ========== Init ========== */
+    function renderAll() {
+      renderBrand();
+      renderFilters();
+      renderMain();
+    }
+
+    function init() {
+      loadState();
+      applyTheme();
+      renderAll();
+
+      // Tab switcher
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.view = tab.dataset.view;
+          document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+          renderMain();
+        });
+      });
+
+      // FAB
+      document.getElementById('addTaskBtn').addEventListener('click', () => openTaskModal());
+
+      // Backdrop closes modals
+      document.getElementById('backdrop').addEventListener('click', closeAllModals);
+
+      // Task modal
+      document.getElementById('closeTaskModal').addEventListener('click', closeAllModals);
+      document.getElementById('saveTaskBtn').addEventListener('click', saveTask);
+      document.getElementById('deleteTaskBtn').addEventListener('click', deleteTask);
+      document.getElementById('taskDate').addEventListener('change', updateTimesGroupVisibility);
+      document.getElementById('taskEndDate').addEventListener('change', updateTimesGroupVisibility);
+      document.querySelectorAll('#repeatDays .repeat-day').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const day = parseInt(btn.dataset.day);
+          const idx = state.editingRecurDays.indexOf(day);
+          if (idx >= 0) state.editingRecurDays.splice(idx, 1);
+          else state.editingRecurDays.push(day);
+          updateRecurButtonsUI();
+        });
+      });
+      document.getElementById('attachImageBtn').addEventListener('click', () => document.getElementById('imageInput').click());
+      document.getElementById('imageInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        handleImageAttach(file);
+        e.target.value = '';
+      });
+      document.getElementById('attachLinkBtn').addEventListener('click', () => {
+        const url = prompt('Pega el link:');
+        if (!url) return;
+        let normalized = url.trim();
+        if (!/^https?:\/\//.test(normalized)) normalized = 'https://' + normalized;
+        state.pendingAttachments.push({ type: 'link', data: normalized, name: normalized });
+        renderAttachmentsList();
+      });
+
+      // Settings
+      document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
+      document.getElementById('notifyToggleBtn').addEventListener('click', toggleNotifications);
+      document.getElementById('closeSettingsModal').addEventListener('click', closeAllModals);
+      document.querySelectorAll('#themeOptions .theme-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+          state.theme = opt.dataset.theme;
+          document.querySelectorAll('#themeOptions .theme-option').forEach(o => o.classList.toggle('active', o === opt));
+          saveState();
+          applyTheme();
+        });
+      });
+      document.getElementById('appNameInput').addEventListener('change', (e) => {
+        const v = e.target.value.trim() || 'Mi Agenda';
+        state.appName = v;
+        saveState();
+        renderBrand();
+      });
+      document.getElementById('addCategoryBtn').addEventListener('click', addCategory);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJSON);
+      document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('importJsonInput').click());
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const f = e.target.files[0];
+        if (f) importJSON(f);
+        e.target.value = '';
+      });
+      document.getElementById('clearAllBtn').addEventListener('click', clearAll);
+
+      // PDF
+      document.getElementById('exportPdfBtn').addEventListener('click', openPdfModal);
+      document.getElementById('closePdfModal').addEventListener('click', closeAllModals);
+      document.querySelectorAll('#pdfRangeOptions .theme-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+          state.pdfRange = opt.dataset.range;
+          document.querySelectorAll('#pdfRangeOptions .theme-option').forEach(o => o.classList.toggle('active', o === opt));
+        });
+      });
+      document.querySelectorAll('#pdfFormatOptions .theme-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+          state.pdfFormat = opt.dataset.format;
+          document.querySelectorAll('#pdfFormatOptions .theme-option').forEach(o => o.classList.toggle('active', o === opt));
+        });
+      });
+      document.getElementById('generatePdfBtn').addEventListener('click', generatePDF);
+
+      // Theme media listener
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        if (state.theme === 'auto') applyTheme();
+      });
+
+      // PWA install
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        // Show banner after 5 seconds, only once per session
+        if (!sessionStorage.getItem('installBannerDismissed')) {
+          setTimeout(() => document.getElementById('installBanner').classList.add('show'), 5000);
+        }
+      });
+      document.getElementById('installAcceptBtn').addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+        }
+        document.getElementById('installBanner').classList.remove('show');
+      });
+      document.getElementById('installDismissBtn').addEventListener('click', () => {
+        document.getElementById('installBanner').classList.remove('show');
+        sessionStorage.setItem('installBannerDismissed', '1');
+      });
+
+      // Service worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch(() => {});
+        });
+      }
+
+      // Keyboard escape closes modal
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllModals();
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
